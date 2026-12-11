@@ -114,29 +114,24 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
 
     steps:
-      - name: Deployer sur le VPS via SSH
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            set -e
-            cd /var/www/sand
-            git fetch origin
-            git reset --hard origin/main
-            # --pull : reprendre la dernière image de base PHP (versions de sécurité), jamais celle du cache
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml build --pull
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml up -d --remove-orphans
-            # vendor/ vit sur l'hôte (bind mount) : ni git ni le build de l'image ne le mettent à jour
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml exec -T app \
-              composer install --no-dev --optimize-autoloader --no-interaction
-            # Échoue si vendor/ ne correspond pas au lockfile déployé
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml exec -T app \
-              sh -c 'composer install --no-dev --dry-run --no-interaction 2>&1 | grep -q "Nothing to install"'
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml exec -T app \
-              php artisan lighthouse:clear-cache
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml exec -T app \
-              php artisan migrate --force
-            # Recharger les paquets dans le worker et dans OPcache
-            docker compose --project-name sand -f docker-compose.yml -f docker-compose.prod.yml restart app queue
+          persist-credentials: false
+
+      # Compte limité à ce site : la clé ne permet que d'envoyer ces trois dossiers et de lancer « finir ».
+      # La construction, le démarrage, composer install et les migrations sont fixés sur le VPS.
+      - name: Deployer sur le VPS
+        env:
+          DEPLOIEMENT_HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
+          DEPLOIEMENT_COMPTE: ${{ secrets.DEPLOIEMENT_COMPTE }}
+          DEPLOIEMENT_CLE: ${{ secrets.DEPLOIEMENT_CLE }}
+          DEPLOIEMENT_EMPREINTE: ${{ secrets.DEPLOIEMENT_EMPREINTE }}
+        run: |
+          # Lu par « ssh vps version sand ».
+          echo "${GITHUB_SHA::7} $(date -u +%FT%TZ)" > backend/.version-deployee
+          .deploiement/deployer.sh envoyer frontend frontend -az --delete \
+            --exclude=/.env.production.local --exclude=/node_modules/
+          .deploiement/deployer.sh envoyer docker docker -az --delete
+          .deploiement/deployer.sh envoyer backend backend -az --delete \
+            --exclude=/.env --exclude=/vendor/ --exclude=/storage/ --exclude=/bootstrap/cache/
+          .deploiement/deployer.sh finir

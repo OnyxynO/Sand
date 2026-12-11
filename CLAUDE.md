@@ -234,7 +234,7 @@ Résumés des décisions clés :
 ## Infrastructure production
 
 ```
-docker-compose.prod.yml           # Overlay prod (port 80, pas de Vite ni mock-rh)
+docker-compose.prod.yml           # Overlay prod d'exemple ; la prod réelle a son compose sur le VPS (voir ci-dessous)
 docker/nginx/Dockerfile.prod      # Multi-stage : node build React → nginx:alpine serve
 docker/nginx/prod/app.conf        # Config nginx prod (SPA + FastCGI Laravel)
 frontend/.env.production.local    # VITE_API_URL=/graphql + VITE_WAKE_TOKEN (non commité)
@@ -249,6 +249,10 @@ Quand les containers sont arrêtés, le frontend détecte l'indisponibilité (~3
 Route Caddy : `handle /api/wake { rewrite * /wake; reverse_proxy 127.0.0.1:8082 }`.
 
 Commandes de déploiement complètes (premier déploiement VPS vierge et mise à jour après push) : voir `../infra/DEPLOY_PROD_SAND.md` (repo privé). Rappel des étapes clés : `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`, puis `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`, `php artisan db:seed --force`.
+
+**Déploiement cloisonné (2026-12-11)** : la clé de la CI n'ouvre plus `root`. Elle envoie `backend/`, `frontend/` et `docker/`, puis
+lance `finir`. Un push ne change donc ni le compose de prod, ni `php.ini`, ni le code du watcher : ils appartiennent à
+`root` sur le VPS (sources et procédure : `../infra/DEPLOY_PROD_SAND.md`). `app` et `queue` tournent en uid 1000 imposé.
 
 ## Pièges connus
 

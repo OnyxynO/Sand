@@ -7,18 +7,18 @@
  * Variables d'environnement (configurées dans le service systemd) :
  *   WAKE_PORT         Port d'écoute (défaut : 8082)
  *   WAKE_TOKEN        Token secret obligatoire
- *   COMPOSE_FILE      Chemin vers docker-compose.yml (défaut : /var/www/sand/docker-compose.yml)
- *   COMPOSE_PROD_FILE Chemin vers docker-compose.prod.yml (défaut : /var/www/sand/docker-compose.prod.yml)
+ *   COMPOSE_FILE      Fichier(s) compose, lus par docker compose (obligatoire ; plusieurs : séparés par « : »)
+ *   COMPOSE_ENV_FILES Fichier d'environnement, lu par docker compose (facultatif)
  */
 
 const PORT = parseInt(process.env.WAKE_PORT ?? '8082');
 const WAKE_TOKEN = process.env.WAKE_TOKEN ?? '';
-const COMPOSE_FILE = process.env.COMPOSE_FILE ?? '/var/www/sand/docker-compose.yml';
-const COMPOSE_PROD_FILE = process.env.COMPOSE_PROD_FILE ?? '/var/www/sand/docker-compose.prod.yml';
 
-if (!WAKE_TOKEN) {
-  console.error('[sand-watcher] ERREUR : WAKE_TOKEN non défini. Arrêt.');
-  process.exit(1);
+for (const nom of ['WAKE_TOKEN', 'COMPOSE_FILE']) {
+  if (!process.env[nom]) {
+    console.error(`[sand-watcher] ERREUR : ${nom} non défini. Arrêt.`);
+    process.exit(1);
+  }
 }
 
 Bun.serve({
@@ -42,10 +42,7 @@ Bun.serve({
 
     // docker compose up -d est rapide (démarre les containers en arrière-plan)
     const proc = Bun.spawnSync([
-      'docker', 'compose',
-      '-f', COMPOSE_FILE,
-      '-f', COMPOSE_PROD_FILE,
-      'up', '-d',
+      'docker', 'compose', 'up', '-d',
     ], { stderr: 'pipe' });
 
     if (proc.exitCode !== 0) {

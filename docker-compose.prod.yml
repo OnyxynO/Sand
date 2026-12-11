@@ -1,3 +1,4 @@
+# Exemple de production autonome : sand.interstice.work a son propre compose, sur le serveur.
 # Override de production — fusionner avec le compose de base :
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
