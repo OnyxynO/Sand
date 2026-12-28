@@ -167,7 +167,7 @@ export default function ConfigurationPage() {
         valeursInitiales[p.cle] = p.valeur;
       });
       // Synchronisation transitoire avec les settings charges par l'API.
-      // La v2 garde encore ce formulaire historique, en attendant une extraction plus profonde.
+      // Formulaire historique conservé en attendant une extraction plus profonde.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setValeurs(valeursInitiales);
     }

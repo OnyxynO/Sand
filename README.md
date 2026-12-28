@@ -12,7 +12,7 @@ Application web de saisie d'activités professionnelles. Les collaborateurs déc
 
 L'application est déployée en production à cette adresse : **https://sand.interstice.work**
 
-> **Note :** l'instance publique est une **démo** alimentée par des données fictives. Les comptes ci-dessous sont des comptes de démonstration, sans lien avec des utilisateurs réels.
+> **Note :** l'instance publique est une **démo** alimentée par des données fictives. Les boutons « Accès démo » de la page de connexion ouvrent directement une session Admin, Modérateur ou Utilisateur ; les comptes ci-dessous sont des comptes de démonstration, sans lien avec des utilisateurs réels.
 
 ### Développement local
 
@@ -45,6 +45,7 @@ Des données de démonstration (janvier 2026) sont préchargées. Trois comptes 
 - [Configuration mail](#configuration-mail)
 - [Commandes de développement](#commandes-de-développement)
 - [Tests](#tests)
+- [Qualité, sécurité et maintenance](#qualité-sécurité-et-maintenance)
 - [Troubleshooting](#troubleshooting)
 - [Documentation](#documentation)
 
@@ -83,11 +84,13 @@ Configuration de la hiérarchie des activités par codes métier. Seules les feu
 | Couche | Technologies |
 |--------|-------------|
 | Backend | Laravel 13 · PHP 8.6 · Lighthouse 6 (GraphQL) · Sanctum |
-| Frontend | React 19 · TypeScript · Apollo Client 4 · Tailwind CSS · Zustand |
+| Frontend | React 19 · TypeScript 6 · Vite 8 · Apollo Client 4 · Tailwind CSS 4 · Zustand |
 | Base de données | PostgreSQL 16 (extension ltree) |
 | Cache / Queue | Redis 7 |
+| Outillage frontend | Bun 1.4 (paquets, scripts) |
 | Conteneurisation | Docker · Docker Compose |
-| Tests | PHPUnit (262 tests) · Vitest (235 tests) · Playwright (E2E) |
+| Tests | PHPUnit (272 tests) · Vitest (238 tests) · Playwright (100 tests E2E) |
+| Production | VPS Hetzner · Caddy (HTTPS) · déploiement continu par GitHub Actions |
 
 ---
 
@@ -97,8 +100,9 @@ Configuration de la hiérarchie des activités par codes métier. Seules les feu
 
 - **PHP 8.6**
 - **Composer**
-- **Node.js ≥ 20**
-- **PostgreSQL 16**
+- **Bun 1.4** (version exacte dans `.bun-version`)
+- **Node.js ≥ 22.12** (outillage Vite et Playwright)
+- **PostgreSQL 16** (extension `ltree`)
 - **Redis**
 - **Git**
 
@@ -108,7 +112,7 @@ Sur macOS, PostgreSQL et Redis peuvent tourner via Homebrew.
 
 - **Docker Desktop** — [docs.docker.com/get-docker](https://docs.docker.com/get-docker/)
 - **Git**
-- **Node.js ≥ 18** — uniquement pour les tests E2E Playwright sur l'hôte
+- **Bun** et **Node.js ≥ 22.12** — uniquement pour les tests E2E Playwright sur l'hôte
 
 > **macOS avec Homebrew** : `brew install --cask docker` pour installer Docker Desktop.
 
@@ -126,7 +130,7 @@ cp backend/.env.example backend/.env
 
 brew services start redis
 cd backend && php artisan serve --host=0.0.0.0 --port=8080 > /tmp/sand-backend.log 2>&1 &
-cd ../frontend && npm install && npm run dev > /tmp/sand-frontend.log 2>&1 &
+cd ../frontend && bun install && bun run dev > /tmp/sand-frontend.log 2>&1 &
 ```
 
 Points importants du `backend/.env` local :
@@ -190,12 +194,12 @@ Après un `git pull` :
 
 ```bash
 # Développement local natif
-cd backend && php artisan migrate
-cd ../frontend && npm run generate
+cd backend && composer install && php artisan migrate
+cd ../frontend && bun install
 
 # Si le schéma GraphQL a changé
-cd ../backend && php artisan lighthouse:clear-cache
-php artisan config:clear
+cd ../backend && php artisan lighthouse:clear-cache && php artisan config:clear
+cd ../frontend && bun run schema && bun run codegen
 ```
 
 Alternative Docker :
@@ -205,7 +209,6 @@ docker compose up -d --build
 docker compose exec app php artisan migrate
 docker compose exec app php artisan lighthouse:clear-cache
 docker compose exec app php artisan config:clear
-docker compose exec frontend npm run generate
 ```
 
 ---
@@ -258,7 +261,7 @@ php artisan serve --host=0.0.0.0 --port=8080
 
 # Frontend
 cd frontend
-npm run dev
+bun run dev
 
 # Cache GraphQL
 cd backend
@@ -303,13 +306,14 @@ Alternative Docker : préfixer avec `docker compose exec app`.
 
 ```bash
 # Régénérer les types TypeScript depuis le schéma GraphQL
-cd frontend && npm run generate
+# (schema.graphql et src/gql/ sont commités : le build de prod ne les régénère pas)
+cd frontend && bun run schema && bun run codegen
 
 # Linting TypeScript/React
-cd frontend && npm run lint
+cd frontend && bun run lint
 
 # Build de production
-cd frontend && npm run build
+cd frontend && bun run build
 ```
 
 Alternative Docker : préfixer avec `docker compose exec frontend`.
@@ -331,20 +335,20 @@ cd backend && php artisan test tests/Feature/AuthGraphQLTest.php
 cd backend && php artisan test --filter test_login_avec_identifiants_valides
 ```
 
-> La base de test `sand_test` est requise (PostgreSQL — ltree incompatible avec SQLite).
+> La base de test `sand_v2_test` est requise (PostgreSQL — ltree incompatible avec SQLite).
 > En mode Docker, elle est créée automatiquement par le script `scripts/install.sh`.
 
 ### Frontend (Vitest)
 
 ```bash
 # Mode watch (développement)
-cd frontend && npm run test
+cd frontend && bun run test
 
 # Une seule passe (CI)
-cd frontend && npm run test:run
+cd frontend && bun run test:run
 
 # Un fichier spécifique
-cd frontend && npm run test -- src/hooks/__tests__/useSaisieHebdo.test.ts
+cd frontend && bun run test -- src/hooks/__tests__/useSaisieHebdo.test.ts
 ```
 
 ### E2E (Playwright) — sur l'hôte, pas dans Docker
@@ -353,20 +357,35 @@ cd frontend && npm run test -- src/hooks/__tests__/useSaisieHebdo.test.ts
 cd frontend
 
 # Première fois seulement
-npm install
-npx playwright install chromium
+bun install
+bunx playwright install chromium
 
 # Lancer les tests
-npm run e2e           # Headless
-npm run e2e:headed    # Navigateur visible (debug)
-npm run e2e:ui        # Interface graphique Playwright
+bun run e2e           # Headless
+bun run e2e:headed    # Navigateur visible (debug)
+bun run e2e:ui        # Interface graphique Playwright
 
 # Un test spécifique
-npx playwright test e2e/saisie.spec.ts
-npx playwright test --grep "anti-regression"
+bunx playwright test e2e/saisie.spec.ts
+bunx playwright test --grep "anti-regression"
 ```
 
 > L'application doit être démarrée avant de lancer Playwright, soit en local natif, soit via `docker compose up -d`.
+
+---
+
+## Qualité, sécurité et maintenance
+
+| Contrôle | Quand | Détail |
+|---------|-------|--------|
+| Tests PHPUnit et Vitest | Chaque PR et chaque push sur `main` | Le déploiement n'a lieu que si les deux suites passent |
+| Déploiement continu | Push sur `main` | GitHub Actions envoie le code au VPS avec une clé limitée à ce site, puis reconstruit les conteneurs et contrôle les paquets PHP installés |
+| `composer audit` | Chaque PR modifiant `composer.lock`, et chaque jeudi | Avis de sécurité PHP, y compris ceux que Dependabot ne voit pas |
+| `bun audit` (seuil : high) | Chaque PR modifiant un `bun.lock` ou un `package.json`, et chaque jeudi | Dépendances directes et transitives du `bun.lock` |
+| Dependabot (frontend) | Chaque vendredi | Mises à jour groupées, avec un délai de 3 jours après publication |
+| Analyse statique | À la demande | PHPStan niveau 5, ESLint, TypeScript strict |
+
+Les décisions d'architecture sont consignées dans `.decisions/` (ADR). L'authentification repose sur Sanctum en mode SPA (cookies HttpOnly + CSRF), et nginx sert une Content-Security-Policy qui limite scripts, styles, images et polices au domaine de l'application.
 
 ---
 
@@ -424,10 +443,11 @@ curl http://localhost:8080/sanctum/csrf-cookie
 
 ### Les tests PHPUnit échouent avec "database not found"
 
-La base `sand_test` doit exister dans PostgreSQL :
+La base `sand_v2_test` doit exister dans PostgreSQL, avec l'extension `ltree` :
 
 ```bash
-createdb sand_test
+createdb sand_v2_test
+psql -d sand_v2_test -c "CREATE EXTENSION IF NOT EXISTS ltree;"
 ```
 
 ### Réinitialiser complètement la base de données

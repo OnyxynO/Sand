@@ -170,8 +170,10 @@ fi
 # --- Base de données de test --------------------------------------------------
 titre "8. Base de données de test"
 
-info "Création de la base sand_test (pour PHPUnit)..."
-$DC exec -T db psql -U sand -c "CREATE DATABASE sand_test;" &>/dev/null && ok "sand_test créée" || ok "sand_test déjà existante"
+# Même nom que backend/phpunit.xml et la CI
+info "Création de la base sand_v2_test (pour PHPUnit)..."
+$DC exec -T db psql -U sand -c "CREATE DATABASE sand_v2_test;" &>/dev/null && ok "sand_v2_test créée" || ok "sand_v2_test déjà existante"
+$DC exec -T db psql -U sand -d sand_v2_test -c "CREATE EXTENSION IF NOT EXISTS ltree;" &>/dev/null && ok "extension ltree présente"
 
 # --- Migrations ---------------------------------------------------------------
 titre "9. Migrations"

@@ -82,7 +82,7 @@ export default function ResetPasswordPage() {
             Repartir sur une base propre, sans bruit.
           </h1>
           <p className="mt-4 max-w-lg text-base leading-7 text-[color:var(--sand-muted)]">
-            La v2 conserve un flux simple et frontal: nouveau secret, validation claire, retour rapide vers la session.
+            Un flux simple et direct : nouveau secret, validation claire, retour rapide vers la session.
           </p>
           <div className="mt-8 grid gap-4">
             <div className="sand-card flex items-start gap-3">
