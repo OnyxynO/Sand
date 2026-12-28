@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
             Revenir dans l'application sans detour.
           </h1>
           <p className="mt-4 max-w-lg text-base leading-7 text-[color:var(--sand-muted)]">
-            La v2 garde le flux simple: demande du lien, reception de l'email, retour direct sur un parcours propre et lisible.
+            Un flux simple : demande du lien, reception de l'email, retour direct sur un parcours propre et lisible.
           </p>
           <div className="mt-8 grid gap-4">
             <div className="sand-card flex items-start gap-3">

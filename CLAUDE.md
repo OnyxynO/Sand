@@ -53,10 +53,10 @@ Détail des évolutions :
 
 - **URL** : https://sand.interstice.work
 - **Domaine** : interstice.work (Cloudflare)
-- **Hébergement** : VPS Hetzner CX23
-- **Reverse proxy** : Caddy 2.11.1 (HTTPS automatique Let's Encrypt)
+- **Hébergement** : VPS Hetzner CX33 mutualisé (4 vCPU, 8 Go)
+- **Reverse proxy** : Caddy 2 sur l'hôte (HTTPS automatique Let's Encrypt)
 - **Firewall** : ufw actif (ports 22, 80, 443)
-- **Backups** : PostgreSQL quotidien à 2h (`/var/backups/sand/`, rétention 7 jours)
+- **Backups** : dump PostgreSQL quotidien à 3h30 par `backup-bases.sh` (`/var/backups/bases/sand-db-*.sql.gz`, rotation 14 jours), rapatrié chaque jour sur le Mac (`../infra/BACKUP_BASES.md`)
 
 Détail complet de l'infra (provider, reverse proxy, firewall, chemins, backups, IP, commandes, pièges rencontrés) : `../infra/DEPLOY_PROD_SAND.md` (repo privé, non commité — contient des infos sensibles).
 

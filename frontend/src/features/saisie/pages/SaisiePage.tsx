@@ -70,7 +70,7 @@ export default function SaisiePage() {
             <p className="text-xs uppercase tracking-[0.26em] text-[var(--sand-accent)]">Atelier de saisie</p>
             <h1 className="sand-display mt-3 text-4xl text-gray-900">Saisie hebdomadaire</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-gray-600">
-              La grille reste la meme fonctionnellement, mais la v2 cherche une lecture plus calme:
+              Une grille pensée pour une lecture calme :
               navigation plus lisible, surfaces plus nettes et separation plus claire entre absences et travail saisi.
             </p>
           </div>

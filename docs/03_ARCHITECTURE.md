@@ -47,7 +47,7 @@ flowchart LR
 
     subgraph Server["Serveur"]
         NGINX[Nginx<br/>Reverse Proxy]
-        PHP[PHP-FPM<br/>Laravel 12]
+        PHP[PHP-FPM<br/>Laravel 13]
         LIGHTHOUSE[Lighthouse<br/>GraphQL]
     end
 

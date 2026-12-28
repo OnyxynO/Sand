@@ -8,7 +8,7 @@
 
 ### 1.1 Contexte
 
-SAND est une application web de saisie d'activités professionnelles permettant aux collaborateurs de déclarer leur temps de travail par projet. Elle est inspirée de SAEL (Saisie d'Activité En Ligne), l'ancienne application interne, mais a été entièrement réécrite from scratch avec une architecture moderne (React 19, Laravel 12, GraphQL/Lighthouse, PostgreSQL ltree), une couverture de tests exhaustive et une séparation stricte front/back. SAND n'est pas une migration de SAEL mais une réécriture complète.
+SAND est une application web de saisie d'activités professionnelles permettant aux collaborateurs de déclarer leur temps de travail par projet. Elle est inspirée de SAEL (Saisie d'Activité En Ligne), l'ancienne application interne, mais a été entièrement réécrite from scratch avec une architecture moderne (React 19, Laravel 13, GraphQL/Lighthouse, PostgreSQL ltree), une couverture de tests exhaustive et une séparation stricte front/back. SAND n'est pas une migration de SAEL mais une réécriture complète.
 
 ### 1.2 Objectifs
 

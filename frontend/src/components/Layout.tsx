@@ -54,7 +54,7 @@ export default function Layout() {
       <header className="sticky top-0 z-20 px-4 pt-4 sm:px-6 lg:px-8">
         <div className="sand-card mx-auto max-w-7xl rounded-[28px] border border-white/60">
           <div className="flex items-center justify-between border-b border-[var(--sand-line)] px-5 py-3 text-xs uppercase tracking-[0.24em] text-gray-500">
-            <span>Sand v2 workspace</span>
+            <span>Espace de travail SAND</span>
             <span>{roleLabel}</span>
           </div>
           <div className="flex justify-between items-center px-5 py-4">

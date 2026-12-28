@@ -88,7 +88,6 @@ export default function DashboardPage() {
               Bonjour, {utilisateur?.prenom}.
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-gray-600">
-              Cette v2 garde les memes flux que SAND, mais pose une presentation plus calme et plus lisible.
               Tu retrouves ici ta charge recente, tes projets actifs et ton rythme de saisie du mois.
             </p>
           </div>

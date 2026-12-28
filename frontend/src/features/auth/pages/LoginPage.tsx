@@ -72,7 +72,7 @@ export default function LoginPage() {
         <section className="space-y-6 rounded-[2rem] border border-white/70 bg-white/55 p-8 shadow-[0_32px_80px_-48px_rgba(52,78,65,0.65)] backdrop-blur md:p-12">
           <div className="inline-flex items-center gap-3 rounded-full border border-[color:var(--sand-line)] bg-white/80 px-4 py-2 text-sm font-semibold uppercase tracking-[0.24em] text-[color:var(--sand-muted)]">
             <SparklesIcon className="h-4 w-4 text-[color:var(--sand-accent)]" />
-            SAND v2
+            SAND
           </div>
           <div className="space-y-4">
             <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[color:var(--sand-muted)]">
@@ -82,7 +82,7 @@ export default function LoginPage() {
               Un cockpit plus clair pour suivre l'activite, les ecarts et les arbitrages.
             </h1>
             <p className="max-w-2xl text-base leading-7 text-[color:var(--sand-muted)] md:text-lg">
-              La v2 assume une interface plus editoriale: navigation plus lisible, cartes de synthese plus nettes, et parcours metier mieux identifies.
+              Une interface éditoriale : navigation lisible, cartes de synthèse nettes et parcours métier bien identifiés.
             </p>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
@@ -99,7 +99,7 @@ export default function LoginPage() {
             <div className="sand-card space-y-2">
               <ArrowRightIcon className="h-5 w-5 text-[color:var(--sand-accent)]" />
               <p className="text-sm font-semibold text-[color:var(--sand-ink)]">Prise en main rapide</p>
-              <p className="text-sm text-[color:var(--sand-muted)]">Les memes comptes de test permettent de comparer v1 et v2 sans friction.</p>
+              <p className="text-sm text-[color:var(--sand-muted)]">Les accès démo ouvrent chacun des trois rôles en un clic.</p>
             </div>
           </div>
         </section>
