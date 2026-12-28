@@ -237,21 +237,19 @@ Résumés des décisions clés :
 docker-compose.prod.yml           # Overlay prod d'exemple ; la prod réelle a son compose sur le VPS (voir ci-dessous)
 docker/nginx/Dockerfile.prod      # Multi-stage : node build React → nginx:alpine serve
 docker/nginx/prod/app.conf        # Config nginx prod (SPA + FastCGI Laravel)
-frontend/.env.production.local    # VITE_API_URL=/graphql + VITE_WAKE_TOKEN (non commité)
+frontend/.env.production.local    # VITE_API_URL=/graphql (non commité)
 frontend/package.json             # Script build:docker (vite build seul, sans codegen)
-watcher/wake-server.ts            # Serveur Bun de réveil (port 8082, hors Docker)
-watcher/sand-watcher.service      # Template service systemd (installé sur le VPS)
 ```
 
-**sand-watcher (avril 2026) :** service systemd Bun tourne en permanence sur le VPS (hors Docker, port 8082).
-Quand les containers sont arrêtés, le frontend détecte l'indisponibilité (~30s de polling), appelle automatiquement
-`GET /api/wake` (header `X-Wake-Token`), Caddy route vers sand-watcher qui relance `docker compose up -d`.
-Route Caddy : `handle /api/wake { rewrite * /wake; reverse_proxy 127.0.0.1:8082 }`.
+**Réveil automatique retiré (2026-12-28)** : le service `sand-watcher` (Bun, en `root`, qui relançait `docker compose up -d`
+sur `GET /api/wake`) rendait 404 depuis le cloisonnement et a été supprimé (dépôt, VPS, Caddy). Les conteneurs ont une
+politique de redémarrage ; si le backend ne répond pas, la page d'attente vérifie `/api/health` toutes les 3 s pendant
+~60 s, puis affiche « Services indisponibles » avec un bouton « Réessayer ».
 
 Commandes de déploiement complètes (premier déploiement VPS vierge et mise à jour après push) : voir `../infra/DEPLOY_PROD_SAND.md` (repo privé). Rappel des étapes clés : `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`, puis `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`, `php artisan db:seed --force`.
 
 **Déploiement cloisonné (2026-12-11)** : la clé de la CI n'ouvre plus `root`. Elle envoie `backend/`, `frontend/` et `docker/`, puis
-lance `finir`. Un push ne change donc ni le compose de prod, ni `php.ini`, ni le code du watcher : ils appartiennent à
+lance `finir`. Un push ne change donc ni le compose de prod, ni `php.ini` : ils appartiennent à
 `root` sur le VPS (sources et procédure : `../infra/DEPLOY_PROD_SAND.md`). `app` et `queue` tournent en uid 1000 imposé.
 
 ## Pièges connus
@@ -278,9 +276,7 @@ lance `finir`. Un push ne change donc ni le compose de prod, ni `php.ini`, ni le
 - **Failles PHP invisibles pour Dependabot** (2026-11-06) : aucun des 7 avis Symfony du 2026-11-04 n'a produit d'alerte. `audit-composer.yml` lance `composer audit --locked` chaque jeudi, sans seuil de gravité (plusieurs avis n'en ont pas).
 - **Prod — container stale Docker Compose** : si `docker compose up --build` échoue avec "container name already in use", la cause racine est souvent un nom de projet Compose instable (dérivé du répertoire courant). Si le path change, les containers ont un préfixe différent et `--remove-orphans` ne les voit pas. Fix définitif : `--project-name sand` sur toutes les commandes `docker compose` du CI/CD (appliqué en mai 2026, PR #9). Contournement ponctuel : `docker rm -f <id>`.
 - **CI — déploiements parallèles → conflit Docker** : sans directive `concurrency:` dans `ci-cd.yml`, deux pushes rapprochés sur main (< ~30s) lancent deux jobs "Déploiement production" en parallèle. Le second `docker compose up` échoue : "Container name `..._sand-app` is already in use". Incident 2026-05-31 (runs 26706213318 + 26706225195, 39s d'écart). Fix définitif : bloc `concurrency: { group: sand-deploy-prod, cancel-in-progress: false }` au niveau workflow (PR #11, juin 2026). `cancel-in-progress: false` = file d'attente, chaque commit est déployé en série. Sand est le seul repo OnyxynO concerné (les autres déploient via Vercel/Pages qui gèrent la concurrence côté plateforme).
-- **sand-watcher — VITE_WAKE_TOKEN** : doit être dans `frontend/.env.production.local` sur le VPS AVANT le build Docker (Vite intègre les vars au build time). Si oublié, rebuilder après avoir ajouté le token.
-- **Prod — VITE_API_URL manquant → ServiceWaitingPage bloquée** : `frontend/.env.production` est dans `.gitignore` et absent du VPS. Sans `VITE_API_URL=/graphql` dans `frontend/.env.production.local`, Vite utilise le fallback `http://localhost:8080/graphql` (valeur du `.env` dev). La CSP nginx (`default-src 'self'`) bloque alors toutes les requêtes vers `localhost:8080` → health check toujours en échec → ServiceWaitingPage jamais résolue. **Variables obligatoires dans `frontend/.env.production.local` sur le VPS :** `VITE_API_URL=/graphql`, `VITE_WAKE_TOKEN`.
-- **Caddy — rewrite obligatoire pour sand-watcher** : Caddy transmet le chemin complet (`/api/wake`) au backend. Le wake-server écoute sur `/wake`. Sans `rewrite * /wake` dans le bloc Caddy, le endpoint retourne 404.
+- **Prod — VITE_API_URL manquant → ServiceWaitingPage bloquée** : `frontend/.env.production` est dans `.gitignore` et absent du VPS. Sans `VITE_API_URL=/graphql` dans `frontend/.env.production.local`, Vite utilise le fallback `http://localhost:8080/graphql` (valeur du `.env` dev). La CSP nginx (`default-src 'self'`) bloque alors toutes les requêtes vers `localhost:8080` → health check toujours en échec → ServiceWaitingPage jamais résolue. **Variable obligatoire dans `frontend/.env.production.local` sur le VPS :** `VITE_API_URL=/graphql`.
 - **Health check — StartSession bloque avant le handler** : toute route dans `web.php` hérite du middleware `web` (inclut `StartSession`). Si Redis est lent au démarrage, `StartSession` échoue avant d'atteindre le handler → 500 HTML au lieu de JSON. `curl` réussit (pas de session) mais le navigateur échoue silencieusement. Fix : `Route::withoutMiddleware([...])->get('/api/health', ...)` pour exclure le middleware session.
 - **Laravel 13 — préfixes cache/session** : L13 change le format des défauts de préfixe (`_session` → `-session`, etc.). SAND **n'est pas impacté** car sa config (`config/session.php`, `config/cache.php`, `config/database.php`) publie déjà les valeurs explicites en tiret — le breaking change ne touche que les apps qui s'appuient sur le fallback framework. Aucune déconnexion au déploiement. PHP min requis par L13 : 8.3 (prod en 8.4, CI en 8.4). PHPUnit passé en `^12.0` (recommandation du guide, pas 13).
 - **Codegen — via SDL local (plus d'introspection HTTP)** : `codegen.ts` pointe sur le fichier SDL `frontend/schema.graphql` (commité), généré par `bun run schema` (`php artisan lighthouse:print-schema`). Raison : l'introspection HTTP `http://localhost:8080/graphql` était bloquée par `max_query_depth = 7` de Lighthouse (une requête d'introspection fait ~13 de profondeur → `Max query depth should be 7 but got 13`). Avec le SDL, `bun run codegen` fonctionne **sans backend qui tourne**. **Workflow après modif du schéma backend** : `bun run schema` puis `bun run codegen`, committer `schema.graphql` + `src/gql/`. Le build prod (`build:docker`) utilise les types commités sans régénérer. ⚠️ le SDL expose `users(first: Int! = 20)` (via `@paginate`) : l'opération `Users` déclare `$first: Int = 20` explicitement, sinon la validation codegen échoue.

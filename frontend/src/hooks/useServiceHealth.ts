@@ -8,16 +8,10 @@ export interface EtatService {
 }
 
 const INTERVALLE_MS = 3000;
-const MAX_TENTATIVES = 10; // ~30s avant de déclencher le réveil automatique
-
-const DELAI_INITIAL_APRES_REVEIL_MS = 10000; // Attendre que Docker démarre
-const INTERVALLE_APRES_REVEIL_MS = 5000;
-const MAX_TENTATIVES_APRES_REVEIL = 12; // ~70s max après réveil
+const MAX_TENTATIVES = 20; // ~60s avant d'afficher l'échec et le bouton « Réessayer »
 
 const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080/graphql').replace('/graphql', '');
 const URL_HEALTH = `${BASE_URL}/api/health`;
-const URL_WAKE = `${BASE_URL}/api/wake`;
-const WAKE_TOKEN = import.meta.env.VITE_WAKE_TOKEN ?? '';
 
 const SERVICES_VERIFICATION: EtatService[] = [
   { nom: 'API Backend', statut: 'verification' },
@@ -35,15 +29,13 @@ export interface EtatSante {
   services: EtatService[];
   tousOk: boolean;
   premierCheckFait: boolean;
-  reveilEnCours: boolean; // Réveil déclenché, on attend que Docker démarre
-  echec: boolean;         // Toujours en échec après le réveil — afficher "Réessayer"
+  echec: boolean; // Toujours en échec après MAX_TENTATIVES — afficher "Réessayer"
   relancer: () => void;
 }
 
 export function useServiceHealth(): EtatSante {
   const [services, setServices] = useState<EtatService[]>(SERVICES_VERIFICATION);
   const [premierCheckFait, setPremierCheckFait] = useState(false);
-  const [reveilEnCours, setReveilEnCours] = useState(false);
   const [echec, setEchec] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tentativesRef = useRef(0);
@@ -91,49 +83,6 @@ export function useServiceHealth(): EtatSante {
     }
   }
 
-  async function tenterReveil() {
-    setReveilEnCours(true);
-    setServices(SERVICES_VERIFICATION);
-
-    // Appeler /api/wake si un token est configuré (prod uniquement)
-    if (WAKE_TOKEN) {
-      try {
-        await fetch(URL_WAKE, {
-          headers: { 'X-Wake-Token': WAKE_TOKEN },
-          signal: AbortSignal.timeout(10000),
-        });
-      } catch {
-        // Continuer même si le wake échoue — Docker peut déjà être en train de démarrer
-      }
-    }
-
-    // Attendre que les containers aient le temps de démarrer
-    await new Promise<void>((resolve) => {
-      timerRef.current = setTimeout(resolve, DELAI_INITIAL_APRES_REVEIL_MS);
-    });
-
-    tentativesRef.current = 0;
-
-    async function iterationPostReveil() {
-      const ok = await verifier();
-      if (ok) {
-        setReveilEnCours(false);
-        return;
-      }
-
-      tentativesRef.current += 1;
-      if (tentativesRef.current >= MAX_TENTATIVES_APRES_REVEIL) {
-        setReveilEnCours(false);
-        setEchec(true);
-        return;
-      }
-
-      timerRef.current = setTimeout(iterationPostReveil, INTERVALLE_APRES_REVEIL_MS);
-    }
-
-    iterationPostReveil();
-  }
-
   // Cycle de polling seul, sans reinitialisation d'etat — utilise au montage
   // (l'etat initial des useState correspond deja aux valeurs par defaut).
   function lancerCyclePolling() {
@@ -146,8 +95,7 @@ export function useServiceHealth(): EtatSante {
 
       tentativesRef.current += 1;
       if (tentativesRef.current >= MAX_TENTATIVES) {
-        // Déclencher le réveil automatiquement
-        tenterReveil();
+        setEchec(true);
         return;
       }
 
@@ -159,7 +107,6 @@ export function useServiceHealth(): EtatSante {
 
   // Reinitialise l'etat puis relance un cycle — utilise par le bouton "Réessayer" (relancer)
   function demarrerPolling() {
-    setReveilEnCours(false);
     setEchec(false);
     setServices(SERVICES_VERIFICATION);
     setPremierCheckFait(false);
@@ -175,5 +122,5 @@ export function useServiceHealth(): EtatSante {
 
   const tousOk = services.every((s) => s.statut === 'ok');
 
-  return { services, tousOk, premierCheckFait, reveilEnCours, echec, relancer: demarrerPolling };
+  return { services, tousOk, premierCheckFait, echec, relancer: demarrerPolling };
 }
