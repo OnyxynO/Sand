@@ -26,7 +26,7 @@ function BadgeStatut({ statut }: { statut: EtatService['statut'] }) {
 }
 
 export default function ServiceWaitingPage() {
-  const { services, tousOk, premierCheckFait, reveilEnCours, echec, relancer } = useServiceHealth();
+  const { services, tousOk, premierCheckFait, echec, relancer } = useServiceHealth();
 
   // Ne rien afficher tant que le premier check n'est pas fait, ou si tout est OK
   if (!premierCheckFait || tousOk) return null;
@@ -61,13 +61,6 @@ export default function ServiceWaitingPage() {
                 L'application n'a pas pu démarrer. Veuillez réessayer dans quelques instants.
               </p>
             </>
-          ) : reveilEnCours ? (
-            <>
-              <h2 className="text-xl font-semibold text-gray-900">Réveil en cours…</h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Démarrage des services, cela peut prendre 20 à 30 secondes.
-              </p>
-            </>
           ) : (
             <>
               <h2 className="text-xl font-semibold text-gray-900">Services en cours de démarrage</h2>
@@ -94,10 +87,6 @@ export default function ServiceWaitingPage() {
           >
             Réessayer
           </button>
-        ) : reveilEnCours ? (
-          <p className="mt-5 text-center text-xs text-gray-400">
-            Réveil automatique en cours — vérification toutes les 5 secondes
-          </p>
         ) : (
           <p className="mt-5 text-center text-xs text-gray-400">
             Vérification automatique toutes les 3 secondes
