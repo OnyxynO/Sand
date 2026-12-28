@@ -12,7 +12,7 @@ Ce fichier est le point d'entrée pour Claude Code (et, par import, pour Codex v
 
 | Couche | Technologies |
 |--------|--------------|
-| Backend | Laravel 13, PHP 8.5 (min 8.3), Lighthouse 6 (GraphQL), Sanctum |
+| Backend | Laravel 13, PHP 8.6 (min 8.3), Lighthouse 6 (GraphQL), Sanctum |
 | Frontend | React 19, TypeScript, Apollo Client 4, Tailwind CSS, Zustand |
 | Base de données | PostgreSQL 16 (extension ltree) |
 | Cache/Queue | Redis |
@@ -257,6 +257,7 @@ lance `finir`. Un push ne change donc ni le compose de prod, ni `php.ini`, ni le
 ## Pièges connus
 
 - **graphql 17 + graphql-codegen (cli 8, client-preset 7) — livré le 2026-11-20** (PR #27 à #32 regroupées). client-preset ≥ 6 ne génère plus que les types **utilisés par les opérations** (`src/gql/graphql.ts` : 356 → 250 exports, `Absence`, `Activity`… disparaissent) : sans effet, l'application définit ses propres types dans `src/types/` et n'importe rien de `src/gql` (`tsc -b` propre, prouvé par mutation). L'essai du 2026-10-09 concluait l'inverse (« le code les importe ») : ce n'est plus vrai. Le codegen v7 ajoute un `/* eslint-disable */` aux fichiers générés → `src/gql` exclu du lint. `@graphql-tools/utils` 11 disparaît du lockfile : exceptions GHSA-7mx3-vvmw-hjmv et GHSA-c4qx-w738-7hr3 retirées de `audit-bun.yml`.
+- **PHP 8.6 — image Docker (2026-12-28)** : les images officielles `php:8.6-*` n'ont plus `pecl` (code 127 au build) ; les extensions s'installent avec PIE (`COPY --from=ghcr.io/php/pie:<version>-bin`, puis `pie install phpredis/phpredis:<version>`, qui l'active, plus besoin de `docker-php-ext-enable`). `libtool` et `autoconf` sont requis. Les images FPM 8.6 sont **ZTS** (`php:8.6-nts` n'existe qu'en CLI) : `max_execution_time` y compte le temps réel (`sleep`, SQL, HTTP), plus seulement le CPU. Sans effet sur Sand : la CLI (worker de la queue) a `max_execution_time=0`, et nginx coupait déjà les requêtes web à 60 s de temps réel. Un billet de blog annonçait que phpredis stable ne compilait pas en 8.6 : faux pour la 6.4.0, testée.
 - **TypeScript 7 — en attente** : typescript-eslint refuse TS 7.0 (« does not support TS 7.0 », peer `<6.1.0`, suivi typescript-eslint#10940). Majeure ignorée dans `dependabot.yml` ; retirer l'exclusion quand le support arrive.
 - **Cache Lighthouse** : vider après modification du schéma GraphQL (`php artisan lighthouse:clear-cache`)
 - **Tests dans Docker** : `DB_HOST=db` (hostname Docker), pas accessible depuis l'hôte

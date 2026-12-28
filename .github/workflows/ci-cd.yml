@@ -36,10 +36,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Setup PHP 8.5
+      - name: Setup PHP 8.6
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: pdo, pdo_pgsql, pgsql, mbstring, exif, pcntl, bcmath, gd, zip, redis
           coverage: none
 
