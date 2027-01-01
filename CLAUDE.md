@@ -82,7 +82,7 @@ Note : `start-dev.sh` a des fins de ligne CRLF — ne pas l'utiliser directement
 
 ```bash
 docker compose up -d
-docker compose exec app php artisan test
+cd backend && php artisan test   # depuis l'hôte : phpunit.xml vise 127.0.0.1:5432 (port publié par `db`)
 docker compose exec frontend npm run test
 cd frontend && npm run e2e
 
@@ -107,7 +107,7 @@ docker compose exec app ./vendor/bin/phpstan analyse
 
 | Couche | Outil | Où | Commande |
 |--------|-------|----|----------|
-| Backend (PHP) | PHPUnit | Docker (`app`) | `docker compose exec app php artisan test` |
+| Backend (PHP) | PHPUnit | Hôte, base `db` de Docker | `cd backend && php artisan test` (dans `app`, 127.0.0.1 ne joint pas la base : 259 échecs) |
 | Frontend (composants) | Vitest + Testing Library | Docker (`frontend`) | `docker compose exec frontend npm run test` |
 | E2E (navigateur) | Playwright | Hôte (pas Docker) | `cd frontend && npm run e2e` |
 
