@@ -63,11 +63,6 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Patcher phpunit.xml pour CI (DB_HOST db -> 127.0.0.1)
-        working-directory: backend
-        run: |
-          sed -i 's|<env name="DB_HOST" value="db"/>|<env name="DB_HOST" value="127.0.0.1"/>|' phpunit.xml
-
       - name: Migrations sur la base de test
         working-directory: backend
         env:
